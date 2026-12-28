@@ -1,0 +1,82 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:13
+    container_name: jrs-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - reportsnet
+
+  jasperserver-init:
+    image: jasperserver-ce-init:7.8.0
+    container_name: jrs-init
+    restart: "no"
+    depends_on:
+      - postgres
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JRS_DBCONFIG_REGEN: "true"
+    volumes:
+      - jasper_init_home:/usr/local/share/jasperserver
+      - jasper_keystore:/usr/local/share/jasperserver/keystore
+    command: ["/wait-for-it.sh", "postgres:5432", "-t", "30", "--", "/entrypoint-cmdline-ce.sh", "init"]
+    networks:
+      - reportsnet
+
+  jasperserver:
+    image: jasperserver-ce:7.8.0
+    container_name: jrs
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - jasperserver-init
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    volumes:
+      # Hinweis: bewusst KEIN Volume über webapps/jasperserver – sonst würde
+      # der alte Volume-Inhalt die Webapp (inkl. Font-JARs) aus neu gebauten
+      # Images verdecken.
+      - jasper_home:/usr/local/share/jasperserver
+      - jasper_license:/usr/local/share/jasperserver/license
+      - jasper_keystore:/usr/local/share/jasperserver/keystore
+      - jasper_customization:/usr/local/share/jasperserver/customization
+    command: ["/entrypoint-ce.sh", "run"]
+    networks:
+      - reportsnet
+
+networks:
+  reportsnet:
+
+volumes:
+  pgdata:
+  jasper_home:
+  jasper_license:
+  jasper_keystore:
+  jasper_customization:
+  jasper_init_home:

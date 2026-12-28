@@ -1,0 +1,5 @@
+# Zugangsdaten / lokale Konfiguration
+.env
+
+# Laufzeitdaten
+pgdata/
