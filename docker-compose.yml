@@ -1,4 +1,4 @@
-services:
+﻿services:
   postgres:
     image: postgres:13
     container_name: jrs-postgres
@@ -31,6 +31,9 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JRS_DBCONFIG_REGEN: "true"
+      # Beispieldaten (foodmart- und sugarcrm-DB + Sample-Reports) beim
+      # Initialisieren laden. 
+      # JRS_LOAD_SAMPLES: "true"
     volumes:
       - jasper_init_home:/usr/local/share/jasperserver
       - jasper_keystore:/usr/local/share/jasperserver/keystore

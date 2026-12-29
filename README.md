@@ -103,6 +103,30 @@ docker compose up -d
 Keystore und Datenbank gehören zusammen – wird eines zurückgesetzt, muss auch
 das andere neu aufgebaut werden; `down -v` erledigt beides konsistent.
 
+### Beispieldaten laden (optional, z. B. für Tests)
+
+Der Init-Container kann die mitgelieferten Beispieldaten installieren
+(Beispiel-Reports im Repository sowie die Demo-Datenbanken `foodmart` und
+`sugarcrm`). Dazu im Service `jasperserver-init` der `docker-compose.yml` die
+Umgebungsvariable setzen (bzw. die auskommentierte Zeile aktivieren):
+
+```yaml
+      JRS_LOAD_SAMPLES: "true"
+```
+
+Zu beachten:
+
+* Die Beispieldaten werden **nur bei der Erst-Initialisierung** geladen –
+  existiert die Repository-DB bereits, überspringt der Init-Container das
+  Laden komplett. Für eine bestehende Instanz ist also ein kompletter
+  Neuaufbau nötig (`docker compose down -v`, siehe oben).
+* Das Laden der Demo-Datenbanken dauert mehrere Minuten (Fortschritt mit
+  `docker compose logs -f jasperserver-init` verfolgen).
+* Für den Produktivbetrieb sollten die Beispieldaten **nicht** installiert
+  werden; die Option ist vor allem für Test-/Entwicklungsinstanzen gedacht,
+  z. B. für die Integrationstests des PHP-REST-Clients
+  [hboie/JasperRestClient](https://github.com/hboie/JasperRestClient).
+
 ### Backup
 
 Das Wesentliche ist die Datenbank:
